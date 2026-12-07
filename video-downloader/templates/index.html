@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Downloader</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #161439;
+            min-height: 100vh;
+            background: linear-gradient(125deg, #fff1e6 0%, #fbe8f4 48%, #e4eafe 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 24px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Soft decorative background circles */
+        .bg-circle {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-circle-top {
+            width: 240px;
+            height: 240px;
+            top: -55px;
+            left: 3%;
+            background: rgba(248, 196, 138, 0.72);
+        }
+
+        .bg-circle-bottom {
+            width: 175px;
+            height: 175px;
+            bottom: 22px;
+            right: 5%;
+            background: rgba(154, 170, 248, 0.72);
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1040px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 56px;
+        }
+
+        .left-section {
+            flex: 1.1;
+            max-width: 520px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.12;
+            color: #161439;
+            margin-bottom: 14px;
+        }
+
+        .subtitle {
+            font-size: 1.05rem;
+            color: #4f4b6a;
+            margin-bottom: 28px;
+        }
+
+        .error {
+            background-color: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            border-radius: 14px;
+            padding: 11px 16px;
+            font-size: 0.9rem;
+            margin-bottom: 16px;
+        }
+
+        .input-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: #ffffff;
+            border-radius: 9999px;
+            padding: 7px 7px 7px 24px;
+            box-shadow: 0 18px 42px rgba(38, 28, 84, 0.09);
+            border: 2px solid transparent;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-pill:focus-within {
+            border-color: rgba(139, 92, 246, 0.45);
+            box-shadow: 0 18px 42px rgba(111, 44, 243, 0.14);
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 1rem;
+            color: #1f2937;
+            padding: 10px 0;
+        }
+
+        input[type="text"]::placeholder {
+            color: #6b7280;
+        }
+
+        button {
+            flex-shrink: 0;
+            padding: 14px 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #ffffff;
+            background: linear-gradient(135deg, #6e2cf3 0%, #c81d77 100%);
+            border: none;
+            border-radius: 9999px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(154, 34, 168, 0.25);
+            transition: transform 0.15s, opacity 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 24px rgba(154, 34, 168, 0.34);
+        }
+
+        button:disabled {
+            opacity: 0.78;
+            cursor: not-allowed;
+        }
+
+        .notice {
+            margin-top: 16px;
+            font-size: 0.82rem;
+            color: #5c5776;
+            line-height: 1.45;
+        }
+
+        .progress-box {
+            margin-top: 16px;
+            background: rgba(255, 255, 255, 0.88);
+            border-radius: 16px;
+            padding: 14px 18px;
+            box-shadow: 0 10px 26px rgba(38, 28, 84, 0.07);
+        }
+
+        .progress-box[hidden] {
+            display: none;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #312c51;
+            margin-bottom: 8px;
+        }
+
+        .live-progress-track {
+            height: 8px;
+            border-radius: 9999px;
+            background: #e9ebf5;
+            overflow: hidden;
+        }
+
+        .live-progress-fill {
+            width: 0%;
+            height: 100%;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #ff8d40 0%, #df4583 55%, #7350eb 100%);
+            transition: width 0.25s ease;
+        }
+
+        /* Right column: decorative video player card */
+        .right-section {
+            flex: 0.9;
+            display: flex;
+            justify-content: center;
+        }
+
+        .preview-card {
+            position: relative;
+            width: 390px;
+            max-width: 100%;
+            background: #ffffff;
+            border-radius: 26px;
+            padding: 20px;
+            box-shadow: 0 26px 60px rgba(34, 25, 82, 0.12);
+        }
+
+        .badge {
+            position: absolute;
+            background: #ffffff;
+            box-shadow: 0 10px 24px rgba(34, 25, 82, 0.13);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+
+        .badge-mp4 {
+            top: -16px;
+            right: -14px;
+            padding: 10px 18px;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            color: #5b21b6;
+        }
+
+        .badge-hd {
+            left: -22px;
+            bottom: 52px;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            font-size: 0.82rem;
+            color: #c02668;
+        }
+
+        .video-screen {
+            height: 215px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #ff8f44 0%, #e44782 52%, #6855e8 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 18px;
+        }
+
+        .play-circle {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .play-triangle {
+            width: 0;
+            height: 0;
+            margin-left: 5px;
+            border-top: 11px solid transparent;
+            border-bottom: 11px solid transparent;
+            border-left: 19px solid #d63578;
+        }
+
+        .skeleton-line {
+            height: 10px;
+            border-radius: 9999px;
+            background: #e8e9f4;
+            margin-bottom: 10px;
+        }
+
+        .skeleton-line.long {
+            width: 72%;
+        }
+
+        .skeleton-line.short {
+            width: 48%;
+            margin-bottom: 16px;
+        }
+
+        .progress-track {
+            height: 8px;
+            border-radius: 9999px;
+            background: #eef0f8;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            width: 92%;
+            height: 100%;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #ff8d40 0%, #df4583 55%, #7350eb 100%);
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+                text-align: center;
+                gap: 42px;
+            }
+
+            .left-section {
+                width: 100%;
+                max-width: 540px;
+            }
+
+            h1 {
+                font-size: 2.35rem;
+            }
+
+            .badge-mp4 {
+                right: 10px;
+            }
+
+            .badge-hd {
+                left: -10px;
+            }
+        }
+
+        @media (max-width: 520px) {
+            body {
+                padding: 28px 16px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .input-pill {
+                flex-direction: column;
+                border-radius: 22px;
+                padding: 12px;
+                gap: 10px;
+            }
+
+            input[type="text"] {
+                width: 100%;
+                padding: 8px 10px;
+                text-align: center;
+            }
+
+            button {
+                width: 100%;
+                padding: 13px 20px;
+            }
+
+            .preview-card {
+                width: 100%;
+                padding: 16px;
+            }
+
+            .video-screen {
+                height: 180px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-circle bg-circle-top"></div>
+    <div class="bg-circle bg-circle-bottom"></div>
+
+    <main class="container">
+        <section class="left-section">
+            <h1>Video Downloader</h1>
+            <p class="subtitle">Paste the video link below</p>
+
+            {% if error %}
+            <div class="error">{{ error }}</div>
+            {% endif %}
+
+            <form id="download-form" action="/download" method="post">
+                <div class="input-pill">
+                    <input type="text" name="url" placeholder="https://example.com/video" required>
+                    <button id="download-btn" type="submit">Download</button>
+                </div>
+            </form>
+
+            <div id="progress-box" class="progress-box" hidden>
+                <div class="progress-header">
+                    <span id="progress-text">Fetching video info...</span>
+                    <span id="progress-percent">0%</span>
+                </div>
+                <div class="live-progress-track">
+                    <div id="live-progress-fill" class="live-progress-fill"></div>
+                </div>
+            </div>
+
+            <p class="notice">Please download only content you own or have permission to download.</p>
+        </section>
+
+        <section class="right-section" aria-hidden="true">
+            <div class="preview-card">
+                <div class="badge badge-mp4">MP4</div>
+                <div class="badge badge-hd">HD</div>
+
+                <div class="video-screen">
+                    <div class="play-circle">
+                        <div class="play-triangle"></div>
+                    </div>
+                </div>
+
+                <div class="skeleton-line long"></div>
+                <div class="skeleton-line short"></div>
+
+                <div class="progress-track">
+                    <div id="card-progress-fill" class="progress-fill"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const form = document.getElementById("download-form");
+        const button = document.getElementById("download-btn");
+        const progressBox = document.getElementById("progress-box");
+        const progressText = document.getElementById("progress-text");
+        const progressPercent = document.getElementById("progress-percent");
+        const liveProgressFill = document.getElementById("live-progress-fill");
+        const cardProgressFill = document.getElementById("card-progress-fill");
+
+        function showError(message) {
+            let errorBox = document.querySelector(".error");
+            if (!errorBox) {
+                errorBox = document.createElement("div");
+                errorBox.className = "error";
+                form.parentNode.insertBefore(errorBox, form);
+            }
+            errorBox.textContent = message;
+        }
+
+        function setProgress(percent, text) {
+            const clamped = Math.max(0, Math.min(100, percent || 0));
+            progressText.textContent = text || "Downloading...";
+            progressPercent.textContent = `${clamped}%`;
+            liveProgressFill.style.width = `${clamped}%`;
+            cardProgressFill.style.width = `${clamped}%`;
+        }
+
+        function sleep(ms) {
+            return new Promise((resolve) => setTimeout(resolve, ms));
+        }
+
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const oldError = document.querySelector(".error");
+            if (oldError) oldError.remove();
+
+            button.disabled = true;
+            button.textContent = "Downloading... please wait";
+            progressBox.hidden = false;
+            setProgress(0, "Fetching video info...");
+
+            try {
+                // Start the background download job
+                const startRes = await fetch("/start-download", {
+                    method: "POST",
+                    body: new FormData(form),
+                });
+                const startData = await startRes.json();
+
+                if (!startRes.ok || !startData.job_id) {
+                    progressBox.hidden = true;
+                    cardProgressFill.style.width = "92%";
+                    showError(
+                        startData.error ||
+                            "Please enter a valid URL starting with http:// or https://."
+                    );
+                    return;
+                }
+
+                // Poll progress until the video is ready or fails
+                while (true) {
+                    const progRes = await fetch(`/progress/${startData.job_id}`);
+                    const progData = await progRes.json();
+
+                    if (!progRes.ok || progData.status === "error") {
+                        progressBox.hidden = true;
+                        cardProgressFill.style.width = "92%";
+                        showError(
+                            progData.error ||
+                                "The video could not be downloaded. Please check the link."
+                        );
+                        return;
+                    }
+
+                    setProgress(progData.percent, progData.message);
+
+                    if (progData.status === "ready") {
+                        setProgress(100, "Download complete! Saving file...");
+                        window.location.href = `/download-file/${startData.job_id}`;
+                        return;
+                    }
+
+                    await sleep(400);
+                }
+            } catch (err) {
+                progressBox.hidden = true;
+                cardProgressFill.style.width = "92%";
+                showError("The video could not be downloaded. Please check the link.");
+            } finally {
+                // Restore the button after the download starts or fails
+                button.disabled = false;
+                button.textContent = "Download";
+            }
+        });
+    </script>
+</body>
+</html>
